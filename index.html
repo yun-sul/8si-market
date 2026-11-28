@@ -6,7 +6,7 @@
 <title>8시마켓 — 저녁 8시, 우리 동네 장보기가 달라집니다</title>
 <meta name="description" content="퇴근길 동네마트·정육점·과일가게·빵집·반찬가게의 오늘 남은 신선식품을 마감특가로 연결하고, 선결제 후 가까운 매장에서 픽업하는 로컬 커머스 플랫폼 8시마켓 MVP 웹앱입니다.">
 <meta name="theme-color" content="#0F5132">
-<meta name="app-version" content="v4.5.6">
+<meta name="app-version" content="v4.5.7">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -4294,6 +4294,14 @@ function ownerStoreForZone(regionId){
   var first = pool[0] || storesInRegion()[0];
   return first ? first.id : null;
 }
+/* 저장된 화면을 다시 열 때도 점주 매장을 보고 있는 동네에 맞춘다 */
+function syncOwnerZone(){
+  var own = storeById(ui.ownerStore);
+  if(!own || storeRegion(own) !== ui.region || !inZone(own)){
+    var pick = ownerStoreForZone(ui.region);
+    if(pick) ui.ownerStore = pick;
+  }
+}
 function setRegion(id, dong, external){
   if(!regionById(id)) return;
   var rg = regionById(id);
@@ -4304,10 +4312,7 @@ function setRegion(id, dong, external){
   ui.mapSel = null;
   if(state.profile){ state.profile.region = id; state.profile.dong = ui.dong; }
   var own = storeById(ui.ownerStore);
-  if(!own || storeRegion(own) !== id || !inZone(own)){
-    var pick = ownerStoreForZone(id);
-    if(pick) ui.ownerStore = pick;
-  }
+  if(!own || storeRegion(own) !== id || !inZone(own)) syncOwnerZone();
   save();
   renderHome(); renderMap(); renderOrders(); renderOwner(); renderDash();
   if(isDemoRegion(id) && MARKET_STATE[id] !== 'ready'){
@@ -4327,8 +4332,7 @@ function setDong(dong){
   state.view = {region:ui.region, dong:dong, external: !known};
   if(state.profile) state.profile.dong = dong;
   /* 점주 화면도 보고 있는 동네 매장으로 맞춘다 (정림동 → 정림동 매장) */
-  var own = storeById(ui.ownerStore);
-  if(!own || !inZone(own)){ var pick = ownerStoreForZone(ui.region); if(pick) ui.ownerStore = pick; }
+  syncOwnerZone();
   save();
   renderHome(); renderMap(); renderOrders(); renderOwner(); renderDash();
 }
@@ -5916,6 +5920,7 @@ function wire(){
 
 /* ================= boot ================= */
 function boot(){
+  syncOwnerZone();
   renderSamples();
   renderStoreSelect();
   renderHome();
